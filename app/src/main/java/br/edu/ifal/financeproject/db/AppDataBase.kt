@@ -7,15 +7,17 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import br.edu.ifal.financeproject.domain.CarteiraCripto
+import br.edu.ifal.financeproject.domain.CotacaoCriptoEntity
 import br.edu.ifal.financeproject.domain.Despesa
 import br.edu.ifal.financeproject.domain.Divida
 import br.edu.ifal.financeproject.domain.DicaFinanceira
 
-@Database(entities = [Despesa::class, Divida::class, CarteiraCripto::class, DicaFinanceira::class], version = 5, exportSchema = false)
+@Database(entities = [Despesa::class, Divida::class, CarteiraCripto::class, DicaFinanceira::class, CotacaoCriptoEntity::class], version = 6, exportSchema = false)
 
 abstract class AppDataBase : RoomDatabase() {
     abstract fun despesaDao() : DespesaDao
     abstract fun carteiraCriptoDao(): CarteiraCriptoDao
+    abstract fun cotacaoCriptoDao(): CotacaoCriptoDao
     abstract fun dividaDao() : DividaDao
     abstract fun dicaFinanceiraDao(): DicaFinanceiraDao
     companion object{
@@ -74,6 +76,21 @@ abstract class AppDataBase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS tabela_cotacoes_cripto (
+                        simbolo TEXT NOT NULL PRIMARY KEY,
+                        preco REAL NOT NULL,
+                        variacao24h REAL NOT NULL,
+                        atualizadaEm INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDataBase? = null
 
@@ -83,7 +100,7 @@ abstract class AppDataBase : RoomDatabase() {
                     context.applicationContext,
                     AppDataBase::class.java,
                     "banco_despesas"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
                 INSTANCE = instance
                 instance

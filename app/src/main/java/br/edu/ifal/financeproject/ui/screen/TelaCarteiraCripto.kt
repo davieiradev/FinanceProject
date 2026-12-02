@@ -14,11 +14,12 @@ import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +34,8 @@ fun TelaCarteiraCripto(
     viewModel: CarteiraCriptoViewModel,
     modifier: Modifier = Modifier
 ) {
-    val carteira by viewModel.carteira.collectAsState()
+    val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    val carteira = estado.posicoes
 
     val totalInvestido = carteira.sumOf {
         it.quantidade * it.precoMedioCompra
@@ -72,6 +74,19 @@ fun TelaCarteiraCripto(
                 text = "Minha carteira",
                 style = MaterialTheme.typography.headlineSmall
             )
+        }
+
+        if (estado.carregando) {
+            CircularProgressIndicator()
+            return@Column
+        }
+
+        if (estado.erroCarteira) {
+            Text(
+                text = "Não foi possível ler a carteira no banco local.",
+                color = MaterialTheme.colorScheme.error
+            )
+            return@Column
         }
 
         Card(

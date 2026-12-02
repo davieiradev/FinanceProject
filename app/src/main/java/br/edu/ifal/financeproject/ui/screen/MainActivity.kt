@@ -37,7 +37,14 @@ import br.edu.ifal.financeproject.db.DespesaDao
 import br.edu.ifal.financeproject.db.DicaFinanceiraDao
 import br.edu.ifal.financeproject.db.DividaDao
 import br.edu.ifal.financeproject.db.LimitePreferencias
-import br.edu.ifal.financeproject.db.CarteiraCriptoDao
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import br.edu.ifal.financeproject.api.CryptoRetrofitClient
+import br.edu.ifal.financeproject.repository.CriptoRepository
+import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModelFactory
+import kotlinx.coroutines.delay
 import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModel
 import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModel
 import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModelFactory
@@ -59,7 +66,11 @@ class MainActivity : ComponentActivity() {
         val database = AppDataBase.getDatabase(applicationContext)
         val despesaDao = database.despesaDao()
         val dividaDao = database.dividaDao()
-        val carteiraCriptoDao = database.carteiraCriptoDao()
+        val criptoRepository = CriptoRepository(
+            carteiraDao = database.carteiraCriptoDao(),
+            cotacaoDao = database.cotacaoCriptoDao(),
+            api = CryptoRetrofitClient.api
+        )
         val dicaFinanceiraDao = database.dicaFinanceiraDao()
         val preferencias = LimitePreferencias(applicationContext)
 
@@ -69,7 +80,7 @@ class MainActivity : ComponentActivity() {
                     despesaDao,
                     dividaDao,
                     preferencias,
-                    carteiraCriptoDao,
+                    criptoRepository,
                     dicaFinanceiraDao
                 )
             }
@@ -82,7 +93,7 @@ fun FluxoFinanceApp(
     despesaDao: DespesaDao,
     dividaDao: DividaDao,
     preferencias: LimitePreferencias,
-    carteiraCriptoDao: CarteiraCriptoDao,
+    criptoRepository: CriptoRepository,
     dicaFinanceiraDao: DicaFinanceiraDao
 ) {
     var limite by remember { mutableStateOf(preferencias.ler()) }
@@ -91,10 +102,24 @@ fun FluxoFinanceApp(
     val snackbarState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    val mercadoViewModel: MercadoCriptoViewModel = viewModel()
+    val mercadoViewModel: MercadoCriptoViewModel = viewModel(
+        factory = MercadoCriptoViewModelFactory(criptoRepository)
+    )
+    val cicloDeVida = LocalLifecycleOwner.current.lifecycle
+    val mercadoAtivo = abaAtual == Aba.MERCADO_CRIPTO
+    LaunchedEffect(mercadoAtivo, cicloDeVida, mercadoViewModel) {
+        if (mercadoAtivo) {
+            cicloDeVida.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    mercadoViewModel.atualizarCotacoes()
+                    delay(30_000)
+                }
+            }
+        }
+    }
 
     val carteiraViewModel: CarteiraCriptoViewModel = viewModel(
-        factory = CarteiraCriptoViewModelFactory(carteiraCriptoDao)
+        factory = CarteiraCriptoViewModelFactory(criptoRepository)
     )
     val dicasViewModel: DicasFinanceirasViewModel = viewModel(
         factory = DicasFinanceirasViewModelFactory(dicaFinanceiraDao)

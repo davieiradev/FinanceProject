@@ -20,6 +20,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A master usa outro esquema Room para o mesmo nome de banco.
+            applicationIdSuffix = ".faculdade"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -58,6 +62,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     val roomVersion = "2.6.1"
 

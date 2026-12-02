@@ -3,6 +3,7 @@ package br.edu.ifal.financeproject
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import br.edu.ifal.financeproject.db.AppDataBase
+import br.edu.ifal.financeproject.domain.CotacaoCriptoEntity
 import br.edu.ifal.financeproject.domain.Divida
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -10,6 +11,41 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MigracaoTest {
+    @Test
+    fun preservaCarteiraDaVersaoCincoEPersisteCotacoes() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val nome = "teste_cripto_v5"
+        context.deleteDatabase(nome)
+        context.openOrCreateDatabase(nome, 0, null).use { db ->
+            db.execSQL("CREATE TABLE tabela_despesas (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, titulo TEXT NOT NULL, valor REAL NOT NULL, data TEXT NOT NULL, categoria TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE tabela_dividas (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, titulo TEXT NOT NULL, valor REAL NOT NULL, dataVencimento TEXT NOT NULL, paga INTEGER NOT NULL, categoria TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE tabela_carteira_cripto (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, simbolo TEXT NOT NULL, nome TEXT NOT NULL, quantidade REAL NOT NULL, precoMedioCompra REAL NOT NULL, cotacaoReferencia REAL NOT NULL)")
+            db.execSQL("CREATE TABLE tabela_dicas_financeiras (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, titulo TEXT NOT NULL, categoria TEXT NOT NULL, descricao TEXT NOT NULL)")
+            db.execSQL("INSERT INTO tabela_carteira_cripto VALUES (1, 'BTC', 'Bitcoin', 0.002, 60000.0, 65000.0)")
+            db.version = 5
+        }
+        fun abrir() = Room.databaseBuilder(context, AppDataBase::class.java, nome)
+            .addMigrations(AppDataBase.MIGRATION_5_6)
+            .build()
+        var banco = abrir()
+        try {
+            val posicao = banco.carteiraCriptoDao().listarCarteira().first().single()
+            assertEquals("BTC", posicao.simbolo)
+            assertEquals(0.002, posicao.quantidade, 0.000001)
+            val cotacao = CotacaoCriptoEntity("BTCUSDT", 66000.0, 1.0, 1000)
+            banco.cotacaoCriptoDao().salvarCotacoes(listOf(cotacao))
+            banco.cotacaoCriptoDao().salvarCotacoes(listOf(cotacao.copy(preco = 67000.0)))
+            banco.close()
+            banco = abrir()
+            val salva = banco.cotacaoCriptoDao().observarCotacoes().first().single()
+            assertEquals(67000.0, salva.preco, 0.001)
+        } finally {
+            banco.close()
+            context.deleteDatabase(nome)
+        }
+    }
+
+
     @Test
     fun preservaVersaoDoisComESemDividasEPermiteReabrir() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -29,7 +65,8 @@ class MigracaoTest {
                 .addMigrations(
                     AppDataBase.MIGRATION_2_3,
                     AppDataBase.MIGRATION_3_4,
-                    AppDataBase.MIGRATION_4_5
+                    AppDataBase.MIGRATION_4_5,
+                    AppDataBase.MIGRATION_5_6
                 ).build()
             var banco = abrir()
             try {
@@ -76,7 +113,8 @@ class MigracaoTest {
                     AppDataBase.MIGRATION_1_2,
                     AppDataBase.MIGRATION_2_3,
                     AppDataBase.MIGRATION_3_4,
-                    AppDataBase.MIGRATION_4_5
+                    AppDataBase.MIGRATION_4_5,
+                    AppDataBase.MIGRATION_5_6
                 ).build()
             try {
                 val despesa = banco.despesaDao().listarTodas().first().single()

@@ -12,87 +12,76 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import java.util.Locale
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModel
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun TelaMercadoCripto(
     viewModel: MercadoCriptoViewModel,
     modifier: Modifier = Modifier
 ) {
-    val cotacoes by viewModel.cotacoes.collectAsState()
-    val carregando by viewModel.carregando.collectAsState()
-    val erro by viewModel.erro.collectAsState()
+    val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    val atualizacao = estado.atualizacao
+    val aviso = when {
+        estado.erroLeitura -> "Não foi possível ler as cotações no banco local."
+        atualizacao.erroLocal -> "Não foi possível atualizar as cotações no banco local."
+        atualizacao.paresComFalha.isNotEmpty() && estado.cotacoes.isEmpty() ->
+            "Cotações indisponíveis."
+        atualizacao.paresComFalha.isNotEmpty() ->
+            "Falha na atualização de ${atualizacao.paresComFalha.joinToString()}."
+        else -> null
+    }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "Mercado de criptomoedas",
-            style = MaterialTheme.typography.headlineSmall
-        )
+        Text("Mercado de criptomoedas", style = MaterialTheme.typography.headlineSmall)
+        Text("Cotações em USDT", style = MaterialTheme.typography.bodyMedium)
 
-        Text(
-            text = "Cotações em USDT",
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        if (carregando && cotacoes.isEmpty()) {
+        if (!estado.erroLeitura && atualizacao.carregando && estado.cotacoes.isEmpty()) {
             CircularProgressIndicator()
         }
+        aviso?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-        erro?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        cotacoes.forEach { moeda ->
-            Card(
-                modifier = Modifier.fillMaxWidth()
-            ) {
+        estado.cotacoes.forEach { moeda ->
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val nome = when (moeda.symbol) {
+                    val nome = when (moeda.simbolo) {
                         "BTCUSDT" -> "Bitcoin (BTC)"
                         "ETHUSDT" -> "Ethereum (ETH)"
                         "SOLUSDT" -> "Solana (SOL)"
-                        else -> moeda.symbol
+                        else -> moeda.simbolo
+                    }
+                    val rotulo = if (atualizacao.erroLocal || moeda.simbolo in atualizacao.paresComFalha) {
+                        "Último preço salvo"
+                    } else {
+                        "Preço"
                     }
 
-                    val preco = moeda.lastPrice.toDoubleOrNull() ?: 0.0
-                    val variacao = moeda.priceChangePercent.toDoubleOrNull() ?: 0.0
-
-                    Text(
-                        text = nome,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-
-                    Text(
-                        text = "Preço: ${String.format(Locale.US, "%.2f", preco)} USDT"
-                    )
-
-                    Text(
-                        text = "Variação em 24h: ${String.format(Locale.US, "%.2f", variacao)}%"
-                    )
+                    Text(nome, style = MaterialTheme.typography.titleMedium)
+                    Text("$rotulo: ${String.format(Locale.US, "%.2f", moeda.preco)} USDT")
+                    Text("Variação em 24h: ${String.format(Locale.US, "%.2f", moeda.variacao24h)}%")
+                    Text("Atualizada em ${formatarHorarioCotacao(moeda.atualizadaEm)}")
                 }
             }
         }
 
         Text(
-            text = "Atualização automática a cada 30 segundos.",
+            "Atualização automática a cada 30 segundos.",
             style = MaterialTheme.typography.bodySmall
         )
     }
 }
+
+private fun formatarHorarioCotacao(instante: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(instante))

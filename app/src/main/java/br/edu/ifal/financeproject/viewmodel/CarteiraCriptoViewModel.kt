@@ -1,59 +1,40 @@
 package br.edu.ifal.financeproject.viewmodel
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import br.edu.ifal.financeproject.domain.CarteiraCripto
-import br.edu.ifal.financeproject.db.CarteiraCriptoDao
+import br.edu.ifal.financeproject.repository.CriptoRepository
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
-class CarteiraCriptoViewModel(
-    private val dao: CarteiraCriptoDao
-) : ViewModel() {
-
-    val carteira = dao.listarCarteira().stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
+class CarteiraCriptoViewModel(repository: CriptoRepository) : ViewModel() {
+    data class UiState(
+        val posicoes: List<CarteiraCripto> = emptyList(),
+        val carregando: Boolean = true,
+        val erroCarteira: Boolean = false
     )
 
-    init {
-        viewModelScope.launch {
-            if (dao.contarCriptomoedas() == 0) {
-                dao.inserirTodas(
-                    listOf(
-                        CarteiraCripto(
-                            simbolo = "BTC",
-                            nome = "Bitcoin",
-                            quantidade = 0.002,
-                            precoMedioCompra = 60000.0,
-                            cotacaoReferencia = 65000.0
-                        ),
-                        CarteiraCripto(
-                            simbolo = "ETH",
-                            nome = "Ethereum",
-                            quantidade = 0.05,
-                            precoMedioCompra = 3000.0,
-                            cotacaoReferencia = 3200.0
-                        )
-                    )
-                )
-            }
+    val uiState = repository.observarCarteira()
+        .onStart { repository.inicializarCarteira() }
+        .map { UiState(posicoes = it, carregando = false) }
+        .catch {
+            if (it !is SQLiteException) throw it
+            emit(UiState(carregando = false, erroCarteira = true))
         }
-    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 }
 
 class CarteiraCriptoViewModelFactory(
-    private val dao: CarteiraCriptoDao
-) : androidx.lifecycle.ViewModelProvider.Factory {
-
+    private val repository: CriptoRepository
+) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(CarteiraCriptoViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return CarteiraCriptoViewModel(dao) as T
-        }
-
-        throw IllegalArgumentException("ViewModel desconhecido")
+        require(modelClass == CarteiraCriptoViewModel::class.java)
+        @Suppress("UNCHECKED_CAST")
+        return CarteiraCriptoViewModel(repository) as T
     }
 }
