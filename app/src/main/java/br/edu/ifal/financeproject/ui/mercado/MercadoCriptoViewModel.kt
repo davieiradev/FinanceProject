@@ -1,35 +1,35 @@
-package br.edu.ifal.financeproject.viewmodel
+package br.edu.ifal.financeproject.ui.mercado
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import br.edu.ifal.financeproject.domain.CotacaoCriptoEntity
-import br.edu.ifal.financeproject.repository.AtualizacaoCripto
 import br.edu.ifal.financeproject.repository.CriptoRepository
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 
 class MercadoCriptoViewModel(private val repository: CriptoRepository) : ViewModel() {
-    data class UiState(
-        val cotacoes: List<CotacaoCriptoEntity> = emptyList(),
-        val atualizacao: AtualizacaoCripto = AtualizacaoCripto(),
-        val erroLeitura: Boolean = false
-    )
-
-    suspend fun atualizarCotacoes() = repository.atualizarCotacoes()
+    suspend fun manterCotacoesAtualizadas() {
+        while (currentCoroutineContext().isActive) {
+            repository.atualizarCotacoes()
+            delay(30_000)
+        }
+    }
 
     val uiState = combine(
         repository.observarCotacoes(),
         repository.estadoAtualizacao
     ) { cotacoes, atualizacao ->
-        UiState(cotacoes, atualizacao)
+        MercadoCriptoUiState(cotacoes, atualizacao)
     }.catch {
         if (it !is SQLiteException) throw it
-        emit(UiState(erroLeitura = true))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
+        emit(MercadoCriptoUiState(erroLeitura = true))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MercadoCriptoUiState())
 }
 
 class MercadoCriptoViewModelFactory(

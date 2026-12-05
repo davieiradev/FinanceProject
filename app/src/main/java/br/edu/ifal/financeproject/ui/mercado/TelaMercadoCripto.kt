@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.ui.screen
+package br.edu.ifal.financeproject.ui.mercado
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,11 +12,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModel
+import androidx.lifecycle.repeatOnLifecycle
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -27,6 +30,12 @@ fun TelaMercadoCripto(
     modifier: Modifier = Modifier
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    val cicloDeVida = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(cicloDeVida, viewModel) {
+        cicloDeVida.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.manterCotacoesAtualizadas()
+        }
+    }
     val atualizacao = estado.atualizacao
     val aviso = when {
         estado.erroLeitura -> "Não foi possível ler as cotações no banco local."

@@ -1,10 +1,9 @@
-package br.edu.ifal.financeproject.viewmodel
+package br.edu.ifal.financeproject.ui.carteira
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import br.edu.ifal.financeproject.domain.CarteiraCripto
 import br.edu.ifal.financeproject.repository.CriptoRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -13,20 +12,32 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 class CarteiraCriptoViewModel(repository: CriptoRepository) : ViewModel() {
-    data class UiState(
-        val posicoes: List<CarteiraCripto> = emptyList(),
-        val carregando: Boolean = true,
-        val erroCarteira: Boolean = false
-    )
-
     val uiState = repository.observarCarteira()
         .onStart { repository.inicializarCarteira() }
-        .map { UiState(posicoes = it, carregando = false) }
+        .map { carteira ->
+            val posicoes = carteira.map { moeda ->
+                PosicaoCarteiraCripto(
+                    moeda = moeda,
+                    valores = ValoresCarteiraCripto(
+                        totalInvestido = moeda.quantidade * moeda.precoMedioCompra,
+                        valorAtual = moeda.quantidade * moeda.cotacaoReferencia
+                    )
+                )
+            }
+            CarteiraCriptoUiState(
+                posicoes = posicoes,
+                totais = ValoresCarteiraCripto(
+                    totalInvestido = posicoes.sumOf { it.valores.totalInvestido },
+                    valorAtual = posicoes.sumOf { it.valores.valorAtual }
+                ),
+                carregando = false
+            )
+        }
         .catch {
             if (it !is SQLiteException) throw it
-            emit(UiState(carregando = false, erroCarteira = true))
+            emit(CarteiraCriptoUiState(carregando = false, erroCarteira = true))
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CarteiraCriptoUiState())
 }
 
 class CarteiraCriptoViewModelFactory(

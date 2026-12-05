@@ -1,5 +1,5 @@
 
-package br.edu.ifal.financeproject.ui.screen
+package br.edu.ifal.financeproject.ui.carteira
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.util.Locale
-import br.edu.ifal.financeproject.domain.CarteiraCripto
-import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModel
 
 @Composable
 fun TelaCarteiraCripto(
@@ -37,21 +35,9 @@ fun TelaCarteiraCripto(
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     val carteira = estado.posicoes
 
-    val totalInvestido = carteira.sumOf {
-        it.quantidade * it.precoMedioCompra
-    }
-
-    val valorAtual = carteira.sumOf {
-        it.quantidade * it.cotacaoReferencia
-    }
-
-    val resultado = valorAtual - totalInvestido
-    val percentual = if (totalInvestido > 0) {
-        (resultado / totalInvestido) * 100
-    } else {
-        0.0
-    }
-
+    val (totalInvestido, valorAtual) = estado.totais
+    val resultado = estado.totais.resultado
+    val percentual = estado.totais.percentual
     val positivo = resultado >= 0
 
     Column(
@@ -152,9 +138,7 @@ fun TelaCarteiraCripto(
             )
         }
 
-        carteira.forEach { moeda ->
-            CartaoCripto(moeda)
-        }
+        carteira.forEach { CartaoCripto(it) }
 
         Text(
             text = "Valores demonstrativos armazenados no banco local.",
@@ -165,17 +149,11 @@ fun TelaCarteiraCripto(
 }
 
 @Composable
-private fun CartaoCripto(moeda: CarteiraCripto) {
-    val totalInvestido = moeda.quantidade * moeda.precoMedioCompra
-    val valorAtual = moeda.quantidade * moeda.cotacaoReferencia
-    val resultado = valorAtual - totalInvestido
-
-    val percentual = if (totalInvestido > 0) {
-        (resultado / totalInvestido) * 100
-    } else {
-        0.0
-    }
-
+private fun CartaoCripto(posicao: PosicaoCarteiraCripto) {
+    val moeda = posicao.moeda
+    val (totalInvestido, valorAtual) = posicao.valores
+    val resultado = posicao.valores.resultado
+    val percentual = posicao.valores.percentual
     val positivo = resultado >= 0
 
     Card(

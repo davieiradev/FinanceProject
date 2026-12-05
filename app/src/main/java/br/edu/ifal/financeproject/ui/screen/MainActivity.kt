@@ -37,17 +37,14 @@ import br.edu.ifal.financeproject.db.DespesaDao
 import br.edu.ifal.financeproject.db.DicaFinanceiraDao
 import br.edu.ifal.financeproject.db.DividaDao
 import br.edu.ifal.financeproject.db.LimitePreferencias
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import br.edu.ifal.financeproject.api.CryptoRetrofitClient
 import br.edu.ifal.financeproject.repository.CriptoRepository
-import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModelFactory
-import kotlinx.coroutines.delay
-import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModel
-import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModel
-import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModelFactory
+import br.edu.ifal.financeproject.ui.carteira.CarteiraCriptoViewModel
+import br.edu.ifal.financeproject.ui.carteira.CarteiraCriptoViewModelFactory
+import br.edu.ifal.financeproject.ui.carteira.TelaCarteiraCripto
+import br.edu.ifal.financeproject.ui.mercado.MercadoCriptoViewModel
+import br.edu.ifal.financeproject.ui.mercado.MercadoCriptoViewModelFactory
+import br.edu.ifal.financeproject.ui.mercado.TelaMercadoCripto
 import br.edu.ifal.financeproject.viewmodel.DicasFinanceirasViewModel
 import br.edu.ifal.financeproject.viewmodel.DicasFinanceirasViewModelFactory
 import br.edu.ifal.financeproject.viewmodel.InflacaoIpcaViewModel
@@ -105,18 +102,6 @@ fun FluxoFinanceApp(
     val mercadoViewModel: MercadoCriptoViewModel = viewModel(
         factory = MercadoCriptoViewModelFactory(criptoRepository)
     )
-    val cicloDeVida = LocalLifecycleOwner.current.lifecycle
-    val mercadoAtivo = abaAtual == Aba.MERCADO_CRIPTO
-    LaunchedEffect(mercadoAtivo, cicloDeVida, mercadoViewModel) {
-        if (mercadoAtivo) {
-            cicloDeVida.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                while (true) {
-                    mercadoViewModel.atualizarCotacoes()
-                    delay(30_000)
-                }
-            }
-        }
-    }
 
     val carteiraViewModel: CarteiraCriptoViewModel = viewModel(
         factory = CarteiraCriptoViewModelFactory(criptoRepository)
