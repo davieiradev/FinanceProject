@@ -31,8 +31,9 @@ O código Kotlin do aplicativo fica em `app/src/main/java/br/edu/ifal/financepro
 | `domain/` | Entidades e modelos usados pelo aplicativo. |
 | `ui/screen/` | Telas Compose e `MainActivity`, que organiza a navegação. |
 | `ui/components/` | Componentes reutilizáveis, como a logo, os cartões e o seletor de categorias. |
+| `ui/state/` | Classes de estado da interface declaradas em arquivos próprios. |
 | `ui/theme/` | Paleta, tipografia Nunito e temas claro e escuro. |
-| `viewmodel/` | Estado das telas e operações de leitura e atualização dos dados. |
+| `viewmodel/` | ViewModels que preparam o estado e coordenam as operações de cada tela. |
 | `util/` | Formatação de valores e datas, totais e regras de alertas. |
 
 Os arquivos JPEG da logo para os temas claro e escuro ficam em `app/src/main/res/drawable/`. Os arquivos da fonte Nunito ficam em `app/src/main/res/font/`.

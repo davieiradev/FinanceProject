@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.viewmodel
+package br.edu.ifal.financeproject.ui.state
 
 data class IndicadoresUiState(
     val taxaSelic: String = "A carregar...",

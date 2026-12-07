@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.ui.mercado
+package br.edu.ifal.financeproject.ui.state
 
 import br.edu.ifal.financeproject.domain.CotacaoCriptoEntity
 import br.edu.ifal.financeproject.repository.AtualizacaoCripto

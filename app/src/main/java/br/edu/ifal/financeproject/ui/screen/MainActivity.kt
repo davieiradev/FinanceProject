@@ -38,15 +38,13 @@ import br.edu.ifal.financeproject.repository.CriptoRepository
 import br.edu.ifal.financeproject.repository.DespesaRepository
 import br.edu.ifal.financeproject.repository.DividaRepository
 import br.edu.ifal.financeproject.ui.theme.FinanceProjectTheme
-import br.edu.ifal.financeproject.ui.carteira.CarteiraCriptoViewModel
-import br.edu.ifal.financeproject.ui.carteira.CarteiraCriptoViewModelFactory
-import br.edu.ifal.financeproject.ui.carteira.TelaCarteiraCripto
-import br.edu.ifal.financeproject.ui.mercado.MercadoCriptoViewModel
-import br.edu.ifal.financeproject.ui.mercado.MercadoCriptoViewModelFactory
-import br.edu.ifal.financeproject.ui.mercado.TelaMercadoCripto
+import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModel
+import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModelFactory
 import br.edu.ifal.financeproject.viewmodel.DicasFinanceirasViewModel
 import br.edu.ifal.financeproject.viewmodel.DicasFinanceirasViewModelFactory
 import br.edu.ifal.financeproject.viewmodel.InflacaoIpcaViewModel
+import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModel
+import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModelFactory
 import br.edu.ifal.financeproject.viewmodel.ResumoViewModel
 
 enum class Aba(val titulo: String, val icone: ImageVector) {

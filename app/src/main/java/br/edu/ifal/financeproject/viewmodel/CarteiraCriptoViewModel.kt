@@ -1,10 +1,13 @@
-package br.edu.ifal.financeproject.ui.carteira
+package br.edu.ifal.financeproject.viewmodel
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import br.edu.ifal.financeproject.repository.CriptoRepository
+import br.edu.ifal.financeproject.ui.state.CarteiraCriptoUiState
+import br.edu.ifal.financeproject.ui.state.PosicaoCarteiraCripto
+import br.edu.ifal.financeproject.ui.state.ValoresCarteiraCripto
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map

@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.ui.carteira
+package br.edu.ifal.financeproject.ui.state
 
 import br.edu.ifal.financeproject.domain.CarteiraCripto
 

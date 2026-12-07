@@ -1,10 +1,11 @@
-package br.edu.ifal.financeproject.ui.mercado
+package br.edu.ifal.financeproject.viewmodel
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import br.edu.ifal.financeproject.repository.CriptoRepository
+import br.edu.ifal.financeproject.ui.state.MercadoCriptoUiState
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted

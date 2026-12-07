@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.ui.mercado
+package br.edu.ifal.financeproject.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModel
 import androidx.lifecycle.repeatOnLifecycle
 import java.text.DateFormat
 import java.util.Date

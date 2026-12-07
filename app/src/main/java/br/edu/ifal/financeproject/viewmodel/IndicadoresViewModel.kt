@@ -3,6 +3,7 @@ package br.edu.ifal.financeproject.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.edu.ifal.financeproject.repository.IndicadoresRepository
+import br.edu.ifal.financeproject.ui.state.IndicadoresUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

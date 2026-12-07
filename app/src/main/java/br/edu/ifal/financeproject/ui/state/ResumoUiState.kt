@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.repository
+package br.edu.ifal.financeproject.ui.state
 
 import br.edu.ifal.financeproject.domain.Despesa
 import br.edu.ifal.financeproject.domain.Divida
