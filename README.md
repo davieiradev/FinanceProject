@@ -27,8 +27,11 @@ O código Kotlin do aplicativo fica em `app/src/main/java/br/edu/ifal/financepro
 | Pacote | Responsabilidade |
 |---|---|
 | `api/` | Serviços e clientes Retrofit do Banco Central e da Binance. |
+| `data/local/` | Acesso local ao Room encapsulado como fonte de dados. |
+| `data/remote/` | Acesso remoto à API do Banco Central encapsulado como fonte de dados. |
 | `db/` | Banco Room, migrações, DAOs e preferências do limite de gastos. |
 | `domain/` | Entidades e modelos usados pelo aplicativo. |
+| `repository/` | Coordena a fonte local e a remota para dicas e histórico do IPCA; também contém os repositórios de despesas e criptomoedas. |
 | `ui/screen/` | Telas Compose e `MainActivity`, que organiza a navegação. |
 | `ui/components/` | Componentes reutilizáveis, como a logo, os cartões e o seletor de categorias. |
 | `ui/state/` | Classes de estado da interface declaradas em arquivos próprios. |
@@ -45,7 +48,7 @@ Os arquivos JPEG da logo para os temas claro e escuro ficam em `app/src/main/res
 3. Aguarde a sincronização do Gradle.
 4. Selecione um emulador ou dispositivo físico e clique em **Run**.
 
-O banco local está na versão 5. Para manter os dados locais, instale a atualização sobre a versão existente do app.
+O banco local está na versão 7. Para manter os dados locais, instale a atualização sobre a versão existente do app.
 
 ## Testes
 

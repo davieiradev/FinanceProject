@@ -25,7 +25,7 @@ class MigracaoTest {
             db.version = 5
         }
         fun abrir() = Room.databaseBuilder(context, AppDataBase::class.java, nome)
-            .addMigrations(AppDataBase.MIGRATION_5_6)
+            .addMigrations(AppDataBase.MIGRATION_5_6, AppDataBase.MIGRATION_6_7)
             .build()
         var banco = abrir()
         try {
@@ -66,7 +66,8 @@ class MigracaoTest {
                     AppDataBase.MIGRATION_2_3,
                     AppDataBase.MIGRATION_3_4,
                     AppDataBase.MIGRATION_4_5,
-                    AppDataBase.MIGRATION_5_6
+                    AppDataBase.MIGRATION_5_6,
+                    AppDataBase.MIGRATION_6_7
                 ).build()
             var banco = abrir()
             try {
@@ -114,7 +115,8 @@ class MigracaoTest {
                     AppDataBase.MIGRATION_2_3,
                     AppDataBase.MIGRATION_3_4,
                     AppDataBase.MIGRATION_4_5,
-                    AppDataBase.MIGRATION_5_6
+                    AppDataBase.MIGRATION_5_6,
+                    AppDataBase.MIGRATION_6_7
                 ).build()
             try {
                 val despesa = banco.despesaDao().listarTodas().first().single()

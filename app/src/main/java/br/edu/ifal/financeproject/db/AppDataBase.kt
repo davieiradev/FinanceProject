@@ -11,8 +11,9 @@ import br.edu.ifal.financeproject.domain.CotacaoCriptoEntity
 import br.edu.ifal.financeproject.domain.Despesa
 import br.edu.ifal.financeproject.domain.Divida
 import br.edu.ifal.financeproject.domain.DicaFinanceira
+import br.edu.ifal.financeproject.domain.IpcaRegistro
 
-@Database(entities = [Despesa::class, Divida::class, CarteiraCripto::class, DicaFinanceira::class, CotacaoCriptoEntity::class], version = 6, exportSchema = false)
+@Database(entities = [Despesa::class, Divida::class, CarteiraCripto::class, DicaFinanceira::class, CotacaoCriptoEntity::class, IpcaRegistro::class], version = 7, exportSchema = false)
 
 abstract class AppDataBase : RoomDatabase() {
     abstract fun despesaDao() : DespesaDao
@@ -20,6 +21,7 @@ abstract class AppDataBase : RoomDatabase() {
     abstract fun cotacaoCriptoDao(): CotacaoCriptoDao
     abstract fun dividaDao() : DividaDao
     abstract fun dicaFinanceiraDao(): DicaFinanceiraDao
+    abstract fun ipcaDao(): IpcaDao
     companion object{
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -91,6 +93,20 @@ abstract class AppDataBase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS tabela_historico_ipca (
+                        data TEXT NOT NULL,
+                        valor TEXT NOT NULL,
+                        PRIMARY KEY(data)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDataBase? = null
 
@@ -100,7 +116,14 @@ abstract class AppDataBase : RoomDatabase() {
                     context.applicationContext,
                     AppDataBase::class.java,
                     "banco_despesas"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                ).addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                    MIGRATION_6_7
+                )
                 .build()
                 INSTANCE = instance
                 instance

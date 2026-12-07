@@ -28,12 +28,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
-import br.edu.ifal.financeproject.api.CryptoRetrofitClient
 import br.edu.ifal.financeproject.db.AppDataBase
 import br.edu.ifal.financeproject.db.DespesaDao
-import br.edu.ifal.financeproject.db.DicaFinanceiraDao
 import br.edu.ifal.financeproject.db.DividaDao
 import br.edu.ifal.financeproject.db.LimitePreferencias
+import br.edu.ifal.financeproject.api.RetrofitClient
+import br.edu.ifal.financeproject.api.CryptoRetrofitClient
+import br.edu.ifal.financeproject.data.local.FinanceiroLocalDataSource
+import br.edu.ifal.financeproject.data.remote.BcbRemoteDataSource
+import br.edu.ifal.financeproject.repository.FinanceiroRepository
 import br.edu.ifal.financeproject.repository.CriptoRepository
 import br.edu.ifal.financeproject.repository.DespesaRepository
 import br.edu.ifal.financeproject.repository.DividaRepository
@@ -47,6 +50,7 @@ import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModel
 import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModelFactory
 import br.edu.ifal.financeproject.viewmodel.ResumoViewModel
 
+import br.edu.ifal.financeproject.viewmodel.InflacaoIpcaViewModelFactory
 enum class Aba(val titulo: String, val icone: ImageVector) {
     RESUMO("Resumo", Icons.Filled.Home),
     INDICADORES("Economia", Icons.Filled.Info),
@@ -67,7 +71,13 @@ class MainActivity : ComponentActivity() {
             cotacaoDao = database.cotacaoCriptoDao(),
             api = CryptoRetrofitClient.api
         )
-        val dicaFinanceiraDao = database.dicaFinanceiraDao()
+        val financeiroRepository = FinanceiroRepository(
+            localDataSource = FinanceiroLocalDataSource(
+                dicaFinanceiraDao = database.dicaFinanceiraDao(),
+                ipcaDao = database.ipcaDao()
+            ),
+            remoteDataSource = BcbRemoteDataSource(RetrofitClient.service)
+        )
         val preferencias = LimitePreferencias(applicationContext)
 
         setContent {
@@ -77,7 +87,7 @@ class MainActivity : ComponentActivity() {
                     dividaDao,
                     preferencias,
                     criptoRepository,
-                    dicaFinanceiraDao
+                    financeiroRepository
                 )
             }
         }
@@ -90,7 +100,7 @@ fun FluxoFinanceApp(
     dividaDao: DividaDao,
     preferencias: LimitePreferencias,
     criptoRepository: CriptoRepository,
-    dicaFinanceiraDao: DicaFinanceiraDao
+    financeiroRepository: FinanceiroRepository
 ) {
     var limite by remember { mutableStateOf(preferencias.ler()) }
     var abaAtual by rememberSaveable { mutableStateOf(Aba.RESUMO) }
@@ -105,7 +115,7 @@ fun FluxoFinanceApp(
         factory = CarteiraCriptoViewModelFactory(criptoRepository)
     )
     val dicasViewModel: DicasFinanceirasViewModel = viewModel(
-        factory = DicasFinanceirasViewModelFactory(dicaFinanceiraDao)
+        factory = DicasFinanceirasViewModelFactory(financeiroRepository)
     )
 
     val resumoViewModel: ResumoViewModel = viewModel {
@@ -153,7 +163,9 @@ fun FluxoFinanceApp(
             )
 
             Aba.INDICADORES -> if (mostrandoIpca) {
-                val ipcaViewModel: InflacaoIpcaViewModel = viewModel()
+                val ipcaViewModel: InflacaoIpcaViewModel = viewModel(
+                    factory = InflacaoIpcaViewModelFactory(financeiroRepository)
+                )
                 TelaInflacaoIpca(
                     viewModel = ipcaViewModel,
                     onVoltar = { mostrandoIpca = false },

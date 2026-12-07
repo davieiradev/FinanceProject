@@ -40,8 +40,8 @@ fun TelaInflacaoIpca(
     onVoltar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val estado by viewModel.estado.collectAsState()
-    val resultados = estado.resultados
+    val uiState by viewModel.uiState.collectAsState()
+    val resultados = uiState.resultados
     val resultadoMaisRecente = resultados.lastOrNull()
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -54,7 +54,7 @@ fun TelaInflacaoIpca(
             }
             Text("Inflação (IPCA)", style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f))
-            IconButton(onClick = viewModel::atualizar, enabled = !estado.carregando) {
+            IconButton(onClick = viewModel::atualizar, enabled = !uiState.carregando) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Atualizar valores")
             }
         }
@@ -65,7 +65,7 @@ fun TelaInflacaoIpca(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        if (estado.erro != null && resultados.isNotEmpty()) {
+        if (uiState.erro != null && resultados.isNotEmpty()) {
             Text(
                 "Não foi possível atualizar. Exibindo os últimos dados carregados.",
                 modifier = Modifier.padding(top = 8.dp),
@@ -74,13 +74,13 @@ fun TelaInflacaoIpca(
             )
         }
 
-        if (estado.carregando && resultados.isNotEmpty()) {
+        if (uiState.carregando && resultados.isNotEmpty()) {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
         }
 
-        if (estado.carregando && resultados.isEmpty()) {
+        if (uiState.carregando && resultados.isEmpty()) {
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -90,13 +90,13 @@ fun TelaInflacaoIpca(
                 Spacer(Modifier.height(12.dp))
                 Text("Carregando resultados...")
             }
-        } else if (estado.erro != null && resultados.isEmpty()) {
+        } else if (uiState.erro != null && resultados.isEmpty()) {
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(estado.erro!!, color = MaterialTheme.colorScheme.error)
+                Text(uiState.erro!!, color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = viewModel::atualizar) { Text("Tentar novamente") }
             }

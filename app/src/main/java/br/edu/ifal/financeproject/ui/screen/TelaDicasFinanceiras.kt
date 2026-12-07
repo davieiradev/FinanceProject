@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +38,8 @@ fun TelaDicasFinanceiras(
     viewModel: DicasFinanceirasViewModel,
     modifier: Modifier = Modifier
 ) {
-    val dicas by viewModel.dicas.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val dicas = uiState.dicas
     var busca by rememberSaveable { mutableStateOf("") }
     var categoriaSelecionada by rememberSaveable { mutableStateOf("Todas") }
     val categorias = remember(dicas) { dicas.map { it.categoria }.distinct().sorted() }
@@ -50,6 +52,18 @@ fun TelaDicasFinanceiras(
                 dica.categoria.contains(busca, ignoreCase = true)
             correspondeCategoria && correspondeBusca
         }
+    }
+
+    if (uiState.carregando && dicas.isEmpty()) {
+        Column(
+            modifier = modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+        ) {
+            CircularProgressIndicator()
+            Text("Carregando dicas...", modifier = Modifier.padding(top = 12.dp))
+        }
+        return
     }
 
     LazyColumn(
@@ -99,6 +113,16 @@ fun TelaDicasFinanceiras(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        if (uiState.erro != null) {
+            item {
+                Text(
+                    uiState.erro ?: "",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
         if (dicasFiltradas.isEmpty()) {

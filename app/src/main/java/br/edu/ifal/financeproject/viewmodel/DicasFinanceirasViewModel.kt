@@ -3,23 +3,27 @@ package br.edu.ifal.financeproject.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import br.edu.ifal.financeproject.db.DicaFinanceiraDao
 import br.edu.ifal.financeproject.domain.DicaFinanceira
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
+import br.edu.ifal.financeproject.repository.FinanceiroRepository
+import br.edu.ifal.financeproject.ui.state.DicasFinanceirasUiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class DicasFinanceirasViewModel(
-    private val dao: DicaFinanceiraDao
+    private val repository: FinanceiroRepository
 ) : ViewModel() {
 
-    val dicas = dao.listarTodas().stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList()
-    )
+    private val _uiState = MutableStateFlow(DicasFinanceirasUiState())
+    val uiState: StateFlow<DicasFinanceirasUiState> = _uiState
 
     init {
+        viewModelScope.launch {
+            repository.observarDicas().collect { dicas ->
+                _uiState.value = _uiState.value.copy(dicas = dicas, carregando = false)
+            }
+        }
+
         viewModelScope.launch {
             val dicasIniciais = listOf(
                 DicaFinanceira(
@@ -99,22 +103,25 @@ class DicasFinanceirasViewModel(
                 )
             )
 
-            val titulosSalvos = dao.listarTitulosSalvos().toSet()
-            val dicasNovas = dicasIniciais.filterNot { it.titulo in titulosSalvos }
-            if (dicasNovas.isNotEmpty()) {
-                dao.inserirTodas(dicasNovas)
+            try {
+                repository.inserirDicasIniciaisSeAusentes(dicasIniciais)
+            } catch (_: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    carregando = false,
+                    erro = "Não foi possível carregar as dicas salvas."
+                )
             }
         }
     }
 }
 
 class DicasFinanceirasViewModelFactory(
-    private val dao: DicaFinanceiraDao
+    private val repository: FinanceiroRepository
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(DicasFinanceirasViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return DicasFinanceirasViewModel(dao) as T
+            return DicasFinanceirasViewModel(repository) as T
         }
         throw IllegalArgumentException("ViewModel desconhecido")
     }
