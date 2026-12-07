@@ -19,19 +19,14 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.edu.ifal.financeproject.api.CryptoRetrofitClient
 import br.edu.ifal.financeproject.db.AppDataBase
@@ -39,13 +34,10 @@ import br.edu.ifal.financeproject.db.DespesaDao
 import br.edu.ifal.financeproject.db.DicaFinanceiraDao
 import br.edu.ifal.financeproject.db.DividaDao
 import br.edu.ifal.financeproject.db.LimitePreferencias
-import br.edu.ifal.financeproject.api.CryptoRetrofitClient
 import br.edu.ifal.financeproject.repository.CriptoRepository
 import br.edu.ifal.financeproject.repository.DespesaRepository
 import br.edu.ifal.financeproject.repository.DividaRepository
 import br.edu.ifal.financeproject.ui.theme.FinanceProjectTheme
-import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModel
-import br.edu.ifal.financeproject.viewmodel.CarteiraCriptoViewModelFactory
 import br.edu.ifal.financeproject.ui.carteira.CarteiraCriptoViewModel
 import br.edu.ifal.financeproject.ui.carteira.CarteiraCriptoViewModelFactory
 import br.edu.ifal.financeproject.ui.carteira.TelaCarteiraCripto
@@ -55,10 +47,7 @@ import br.edu.ifal.financeproject.ui.mercado.TelaMercadoCripto
 import br.edu.ifal.financeproject.viewmodel.DicasFinanceirasViewModel
 import br.edu.ifal.financeproject.viewmodel.DicasFinanceirasViewModelFactory
 import br.edu.ifal.financeproject.viewmodel.InflacaoIpcaViewModel
-import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModel
-import br.edu.ifal.financeproject.viewmodel.MercadoCriptoViewModelFactory
 import br.edu.ifal.financeproject.viewmodel.ResumoViewModel
-import kotlinx.coroutines.delay
 
 enum class Aba(val titulo: String, val icone: ImageVector) {
     RESUMO("Resumo", Icons.Filled.Home),
@@ -109,7 +98,6 @@ fun FluxoFinanceApp(
     var abaAtual by rememberSaveable { mutableStateOf(Aba.RESUMO) }
     var mostrandoIpca by rememberSaveable { mutableStateOf(false) }
     val snackbarState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
     val mercadoViewModel: MercadoCriptoViewModel = viewModel(
         factory = MercadoCriptoViewModelFactory(criptoRepository)
