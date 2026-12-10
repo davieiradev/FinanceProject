@@ -1,5 +1,26 @@
 package br.edu.ifal.financeproject.financas
 
+import java.math.BigDecimal
+import java.math.RoundingMode
+
+fun interpretarPorcentagem(texto: String): BigDecimal? {
+    val normalizado = texto.trim().replace(',', '.')
+    if (!normalizado.matches(Regex("(?:[0-9]+(?:\\.[0-9]{0,2})?|\\.[0-9]{1,2})"))) return null
+    return normalizado.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+}
+
+// A taxa é total sobre o preço original, não uma taxa mensal composta.
+fun calcularJurosDaCompra(principal: Long, porcentagem: BigDecimal): Long? {
+    if (principal <= 0 || porcentagem.signum() <= 0) return null
+    return try {
+        val juros = BigDecimal.valueOf(principal).multiply(porcentagem)
+            .movePointLeft(2).setScale(0, RoundingMode.HALF_UP).longValueExact()
+        juros.takeIf { it <= Long.MAX_VALUE - principal }
+    } catch (_: ArithmeticException) {
+        null
+    }
+}
+
 data class EvolucaoJuros(
     val mes: Int,
     val jurosDoMes: Double,

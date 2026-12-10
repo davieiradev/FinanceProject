@@ -15,63 +15,41 @@ import br.edu.ifal.financeproject.dados.modelo.FormaPagamento
 import br.edu.ifal.financeproject.dados.modelo.GastoComParcelas
 import br.edu.ifal.financeproject.dados.modelo.Parcela
 import br.edu.ifal.financeproject.financas.formatarMoeda
-import br.edu.ifal.financeproject.financas.interpretarData
 import br.edu.ifal.financeproject.ui.componentes.GraficoGastosPorCategoria
-import br.edu.ifal.financeproject.ui.componentes.agruparGastosPorCategoria
-import br.edu.ifal.financeproject.ui.theme.FluxoCard
-import java.util.Calendar
+import br.edu.ifal.financeproject.ui.componentes.FluxoCard
 
 @Composable
 fun TelaGastos(
-    registros: List<GastoComParcelas>,
+    filtrados: List<GastoComParcelas>,
+    grafico: List<br.edu.ifal.financeproject.dados.dao.TotalCategoria>,
+    periodoSelecionado: String,
+    selecionar: (String) -> Unit,
     onExcluir: (GastoComParcelas) -> Unit,
     onPagar: (Parcela) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var excluir by remember { mutableStateOf<GastoComParcelas?>(null) }
     var pagar by remember { mutableStateOf<Parcela?>(null) }
-    var periodoSelecionado by rememberSaveable { mutableStateOf("Todos") }
     Column(modifier.fillMaxSize().padding(16.dp)) {
         Text("Meus gastos", style = MaterialTheme.typography.headlineMedium)
-        val hoje = Calendar.getInstance()
-        val inicio = (hoje.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            when (periodoSelecionado) {
-                "Semana" -> add(Calendar.DAY_OF_YEAR, -6)
-                "Mês" -> set(Calendar.DAY_OF_MONTH, 1)
-            }
-        }.timeInMillis
-        val fimExclusivo = (hoje.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            add(Calendar.DAY_OF_YEAR, 1)
-        }.timeInMillis
-        val filtrados = if (periodoSelecionado == "Todos") registros else registros.filter {
-            val instante = interpretarData(it.gasto.data)?.time
-            instante != null && instante >= inicio && instante < fimExclusivo
-        }
-        if (registros.isEmpty()) Text("Toque em Lançar para registrar seu primeiro gasto.")
+        if (filtrados.isEmpty()) Text("Nenhum gasto no período selecionado.")
+        val total = remember(grafico) { grafico.sumOf { it.centavos } }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Text("Consultar gastos", style = MaterialTheme.typography.titleLarge)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Todos", "Hoje", "Semana", "Mês").forEach { periodo ->
                         FilterChip(selected = periodoSelecionado == periodo,
-                            onClick = { periodoSelecionado = periodo }, label = { Text(periodo.uppercase()) })
+                            onClick = { selecionar(periodo) }, label = { Text(periodo.uppercase()) })
                     }
                 }
-                Text("Total no período: ${formatarMoeda(filtrados.sumOf { it.gasto.valor })}")
+                Text("Total (${periodoSelecionado.lowercase()}): ${formatarMoeda(total / 100.0)}")
             }
             item {
                 FluxoCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Gastos por categoria", style = MaterialTheme.typography.titleMedium)
-                        GraficoGastosPorCategoria(agruparGastosPorCategoria(filtrados.map { it.gasto }))
+                        GraficoGastosPorCategoria(grafico)
                     }
                 }
             }
@@ -104,7 +82,7 @@ fun TelaGastos(
                                 }
                                 Text("Pago: ${formatarMoeda(registro.pagoCentavos / 100.0)}")
                                 Text("Falta pagar: ${formatarMoeda((gasto.totalCentavos - registro.pagoCentavos) / 100.0)}")
-                                registro.parcelas.sortedBy { it.numero }.forEach { parcela ->
+                                remember(registro.parcelas) { registro.parcelas.sortedBy { it.numero } }.forEach { parcela ->
                                     HorizontalDivider()
                                     Text("Parcela ${parcela.numero} • ${formatarMoeda(parcela.centavos / 100.0)}")
                                     Text("Vencimento: ${parcela.vencimento}")

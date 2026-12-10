@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.ui.componentes
+package br.edu.ifal.financeproject.ui.componentes.campos
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +25,7 @@ fun SeletorCategoria(categoria: String, frequentes: List<String>, onSelecionar: 
     var expandido by remember { mutableStateOf(false) }
     Column {
         if (frequentes.isNotEmpty()) {
-            Text("Categorias frequentes")
+            Text("Categorias frequentes do mês")
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

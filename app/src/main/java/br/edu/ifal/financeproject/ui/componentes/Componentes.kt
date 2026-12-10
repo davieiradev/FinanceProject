@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.ui.theme
+package br.edu.ifal.financeproject.ui.componentes
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image

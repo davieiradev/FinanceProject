@@ -23,11 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -35,20 +35,23 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import br.edu.ifal.financeproject.dados.modelo.GastoComParcelas
-import br.edu.ifal.financeproject.financas.alertasRecorrencia
 import br.edu.ifal.financeproject.financas.formatarMoeda
 import br.edu.ifal.financeproject.notificacoes.notificacoesPermitidas
-import br.edu.ifal.financeproject.ui.componentes.CampoDinheiro
-import br.edu.ifal.financeproject.ui.componentes.SimuladorJurosDialog
+import br.edu.ifal.financeproject.ui.componentes.campos.CampoDinheiro
+import br.edu.ifal.financeproject.ui.dialogos.SimuladorJurosDialog
 import br.edu.ifal.financeproject.ui.theme.EstiloValor
 import br.edu.ifal.financeproject.ui.theme.EstiloValorGrande
-import br.edu.ifal.financeproject.ui.theme.FluxoCard
-import br.edu.ifal.financeproject.ui.theme.LogoFluxo
+import br.edu.ifal.financeproject.ui.componentes.FluxoCard
+import br.edu.ifal.financeproject.ui.componentes.LogoFluxo
 
 @Composable
 fun TelaResumo(
-    registros: List<GastoComParcelas>,
+    gastos: List<br.edu.ifal.financeproject.dados.modelo.Gasto>,
+    total: Long,
+    pago: Long,
+    alertas: List<br.edu.ifal.financeproject.financas.AlertaRecorrencia>,
+    dispensado: String?,
+    dispensar: (String) -> Unit,
     limite: Double?,
     notificacoesPermitidas: Boolean,
     onSolicitarPermissaoDeNotificacao: () -> Unit,
@@ -61,12 +64,13 @@ fun TelaResumo(
     var simulador by rememberSaveable { mutableStateOf(false) }
     if (simulador) SimuladorJurosDialog { simulador = false }
 
-    val gastos = registros.map { it.gasto }
+
+    val chave = alertas.joinToString { it.categoria + "-" + it.quantidade }
 
     if (editarLimite) {
         AlertDialog(
             onDismissRequest = { editarLimite = false },
-            title = { Text("Limite de gastos") },
+            title = { Text("Limite mensal de gastos") },
             text = {
                 Column {
                     Text("Defina o valor máximo para acompanhar os gastos cadastrados.")
@@ -99,16 +103,7 @@ fun TelaResumo(
         }
         Spacer(Modifier.height(20.dp))
 
-        FluxoCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("Simulador de juros", style = MaterialTheme.typography.titleLarge)
-                Text("Calcule os juros e o valor final de uma compra a prazo.")
-                OutlinedButton(onClick = { simulador = true }) { Text("SIMULAR") }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        val alertas = alertasRecorrencia(gastos)
-        if (alertas.isNotEmpty()) {
+        if (alertas.isNotEmpty() && dispensado != chave) {
             Card(
                 modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -128,7 +123,8 @@ fun TelaResumo(
                             style = MaterialTheme.typography.titleMedium)
                         Text(formatarMoeda(alerta.total), style = EstiloValorGrande)
                     }
-                    Text("Aviso a partir de 3 gastos em Lazer ou em Outros nos últimos 7 dias.",
+                    OutlinedButton(onClick = { dispensar(chave) }) { Text("Dispensar aviso") }
+                    Text("Aviso a partir de 3 gastos da mesma categoria nos últimos 7 dias.",
                         style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -136,9 +132,18 @@ fun TelaResumo(
         }
 
         FluxoCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Text("Simulador de juros", style = MaterialTheme.typography.titleLarge)
+                Text("Calcule os juros e o valor final de uma compra a prazo.")
+                OutlinedButton(onClick = { simulador = true }) { Text("SIMULAR") }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        FluxoCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Visão geral", style = MaterialTheme.typography.titleLarge)
-                Text("Total lançado: ${formatarMoeda(gastos.sumOf { it.valor })}", style = EstiloValor)
+                Text("Total lançado no mês: ${formatarMoeda(total / 100.0)}", style = EstiloValor)
                 Text("O saldo diminui ao lançar um gasto à vista ou pagar uma parcela.")
                 if (!notificacoesPermitidas) {
                     OutlinedButton(onClick = onSolicitarPermissaoDeNotificacao) { Text("Permitir alertas") }
@@ -150,14 +155,14 @@ fun TelaResumo(
         FluxoCard(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp)) {
                 val limiteMensal = limite ?: 0.0
-                val totalGasto = registros.sumOf { it.pagoCentavos } / 100.0
+                val totalGasto = pago / 100.0
                 val saldoDisponivel = limiteMensal - totalGasto
 
                 val percentagemGasta = if (limiteMensal > 0) (totalGasto / limiteMensal).toFloat() else 0f
                 val progressoLimpo = percentagemGasta.coerceIn(0f, 1f)
 
                 Text(
-                    "Saldo Disponível",
+                    "Saldo disponível no mês",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -175,8 +180,8 @@ fun TelaResumo(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ){
-                    Text("Total pago: ${formatarMoeda(totalGasto)}", style = MaterialTheme.typography.bodySmall)
-                    Text(if (limite == null) "Limite não definido" else "Limite: ${formatarMoeda(limiteMensal)}", style = MaterialTheme.typography.bodySmall)
+                    Text("Pago no mês: ${formatarMoeda(totalGasto)}", style = MaterialTheme.typography.bodySmall)
+                    Text(if (limite == null) "Limite não definido" else "Limite mensal: ${formatarMoeda(limiteMensal)}", style = MaterialTheme.typography.bodySmall)
                 }
 
                 Button(onClick = {
@@ -197,7 +202,7 @@ fun TelaResumo(
 
                 Text(
                     if (gastos.isEmpty()) "Que tal registrar seu primeiro gasto?"
-                    else "Você já registrou ${gastos.size} gasto(s). Bom trabalho!",
+                    else "O limite mensal é aplicado a cada mês de calendário.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

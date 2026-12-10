@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.dados
+package br.edu.ifal.financeproject.dados.banco
 
 import android.content.Context
 import androidx.room.Database
@@ -14,7 +14,7 @@ import br.edu.ifal.financeproject.dados.modelo.ProgressoLicao
 
 @Database(
     entities = [Gasto::class, Parcela::class, ProgressoLicao::class, DicaFinanceira::class],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDataBase : RoomDatabase() {
@@ -28,6 +28,13 @@ abstract class AppDataBase : RoomDatabase() {
         fun getDatabase(context: Context): AppDataBase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDataBase::class.java, "banco_despesas")
                 .addMigrations(
+                    object : androidx.room.migration.Migration(10, 11) {
+                        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                            db.execSQL("CREATE INDEX IF NOT EXISTS index_gastos_data ON gastos(data)")
+                            db.execSQL("CREATE INDEX IF NOT EXISTS index_parcelas_vencimento ON parcelas(vencimento)")
+                            db.execSQL("CREATE INDEX IF NOT EXISTS index_parcelas_dataPagamento ON parcelas(dataPagamento)")
+                        }
+                    },
                     object : androidx.room.migration.Migration(8, 9) {
                         override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                             db.execSQL("ALTER TABLE gastos ADD COLUMN jurosCentavos INTEGER NOT NULL DEFAULT 0")
@@ -41,7 +48,7 @@ abstract class AppDataBase : RoomDatabase() {
                 )
                 .fallbackToDestructiveMigration()
                 .addCallback(object : RoomDatabase.Callback() {
-                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                    override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                         criarTabelaEInserirDicas(db)
                     }
 

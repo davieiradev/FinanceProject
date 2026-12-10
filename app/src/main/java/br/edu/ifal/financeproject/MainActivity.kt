@@ -1,7 +1,13 @@
 package br.edu.ifal.financeproject
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.edu.ifal.financeproject.ui.viewmodel.*
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,31 +26,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import br.edu.ifal.financeproject.dados.AppDataBase
-import br.edu.ifal.financeproject.dados.LimitePreferencias
-import br.edu.ifal.financeproject.dados.dao.GastoDao
-import br.edu.ifal.financeproject.dados.dao.DicaFinanceiraDao
-import br.edu.ifal.financeproject.dados.dao.ProgressoLicaoDao
-import br.edu.ifal.financeproject.dados.modelo.ProgressoLicao
-import br.edu.ifal.financeproject.financas.categoriasFrequentes
-import br.edu.ifal.financeproject.financas.dataHoje
-import br.edu.ifal.financeproject.notificacoes.cancelarLembrete
 import br.edu.ifal.financeproject.notificacoes.configurarCanalDeAlertas
 import br.edu.ifal.financeproject.notificacoes.notificacoesPermitidas
 import br.edu.ifal.financeproject.notificacoes.verificarAlertas
@@ -65,6 +60,24 @@ enum class Aba(val titulo: String, val icone: ImageVector) {
 }
 
 class MainActivity : ComponentActivity() {
+    private var podeNotificar by mutableStateOf(false)
+
+    override fun onResume() {
+        super.onResume()
+        podeNotificar = notificacoesPermitidas(applicationContext)
+        lifecycleScope.launch { verificarAlertas(applicationContext) }
+    }
+
+    private fun abrirConfiguracoesDeNotificacao() {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        }
+        startActivity(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configurarCanalDeAlertas(applicationContext)
@@ -79,27 +92,20 @@ class MainActivity : ComponentActivity() {
                 ExistingPeriodicWorkPolicy.KEEP,
                 verificacaoRecorrencias
             )
-        var podeNotificar by mutableStateOf(notificacoesPermitidas(applicationContext))
+        podeNotificar = notificacoesPermitidas(applicationContext)
+        val permissoes = getSharedPreferences("permissoes", MODE_PRIVATE)
         val pedirPermissaoNotificacoes = registerForActivityResult(
             ActivityResultContracts.RequestPermission()
-        ) { concedida ->
-            podeNotificar = concedida
+        ) { _ ->
+            podeNotificar = notificacoesPermitidas(applicationContext)
+            lifecycleScope.launch { verificarAlertas(applicationContext) }
         }
-        val banco = AppDataBase.getDatabase(applicationContext)
-        val gastoDao = banco.gastoDao()
-        val dicaFinanceiraDao = banco.dicaFinanceiraDao()
-        val preferencias = LimitePreferencias(applicationContext)
-        val progressoDao = AppDataBase.getDatabase(
-            applicationContext
-        ).progressoLicaoDao()
-
+        val financas = ViewModelProvider(this)[FinancasViewModel::class.java]
+        val aprender = ViewModelProvider(this)[AprenderViewModel::class.java]
         setContent {
             FinanceProjectTheme {
                 FluxoFinanceApp(
-                    gastoDao,
-                    preferencias,
-                    progressoDao = progressoDao,
-                    dicaFinanceiraDao = dicaFinanceiraDao,
+                    financas, aprender,
                     notificacoesPermitidas = podeNotificar,
                     onSolicitarPermissaoDeNotificacao = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -108,7 +114,13 @@ class MainActivity : ComponentActivity() {
                                 Manifest.permission.POST_NOTIFICATIONS
                             ) != PackageManager.PERMISSION_GRANTED
                         ) {
-                            pedirPermissaoNotificacoes.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            if (!permissoes.getBoolean("notificacao_solicitada", false) ||
+                                shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+                                permissoes.edit().putBoolean("notificacao_solicitada", true).apply()
+                                pedirPermissaoNotificacoes.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else abrirConfiguracoesDeNotificacao()
+                        } else {
+                            abrirConfiguracoesDeNotificacao()
                         }
                     }
                 )
@@ -119,30 +131,15 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun FluxoFinanceApp(
-    gastoDao: GastoDao,
-    preferencias: LimitePreferencias,
+    financas: FinancasViewModel,
+    aprender: AprenderViewModel,
     notificacoesPermitidas: Boolean,
-    onSolicitarPermissaoDeNotificacao: () -> Unit,
-    progressoDao: ProgressoLicaoDao,
-    dicaFinanceiraDao: DicaFinanceiraDao
+    onSolicitarPermissaoDeNotificacao: () -> Unit
 ) {
-    var limite by remember { mutableStateOf(preferencias.ler()) }
+    var dispensado by rememberSaveable { mutableStateOf<String?>(null) }
     var abaAtual by rememberSaveable { mutableStateOf(Aba.RESUMO) }
     val snackbarState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    val fluxoGastos = remember(gastoDao) { gastoDao.observar() }
-    val registros by fluxoGastos.collectAsState(initial = emptyList())
-    val context = LocalContext.current
-
-    val fluxoProgresso = remember(progressoDao) { progressoDao.observarProgresso() }
-    val progresso by fluxoProgresso.collectAsState(initial = emptyList())
-    val fluxoDicas = remember(dicaFinanceiraDao) { dicaFinanceiraDao.observarTodas() }
-    val dicas by fluxoDicas.collectAsState(initial = emptyList())
-
-    LaunchedEffect(registros, notificacoesPermitidas) {
-        if (notificacoesPermitidas) verificarAlertas(context, registros)
-    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarState) },
@@ -163,30 +160,33 @@ fun FluxoFinanceApp(
 
         when (abaAtual) {
             Aba.RESUMO -> TelaResumo(
-                registros = registros,
-                limite = limite,
+                dispensado = dispensado,
+                dispensar = { dispensado = it },
+                gastos = financas.recentes.collectAsStateWithLifecycle(emptyList()).value,
+                total = financas.total.collectAsStateWithLifecycle(0L).value,
+                pago = financas.pago.collectAsStateWithLifecycle(0L).value,
+                alertas = financas.alertas.collectAsStateWithLifecycle(emptyList()).value,
+                limite = financas.limite.collectAsStateWithLifecycle().value,
                 notificacoesPermitidas = notificacoesPermitidas,
                 onSolicitarPermissaoDeNotificacao = onSolicitarPermissaoDeNotificacao,
-                onSalvarLimite = { valor ->
-                    preferencias.salvar(valor)
-                    limite = valor
-                },
+                onSalvarLimite = financas::salvarLimite,
                 modifier = modifier
             )
 
             Aba.GASTOS -> TelaGastos(
-                registros = registros,
+                filtrados = financas.historico.collectAsStateWithLifecycle(emptyList()).value,
+                grafico = financas.grafico.collectAsStateWithLifecycle(emptyList()).value,
+                periodoSelecionado = financas.periodo.collectAsStateWithLifecycle().value,
+                selecionar = { financas.periodo.value = it },
                 onExcluir = { gasto ->
                     scope.launch {
-                        gastoDao.excluir(gasto.gasto)
-                        gasto.parcelas.forEach { cancelarLembrete(context, it) }
+                        financas.excluir(gasto)
                         snackbarState.showSnackbar("Gasto excluído")
                     }
                 },
                 onPagar = { parcela ->
                     scope.launch {
-                        if (gastoDao.pagar(parcela.gastoId, parcela.numero, dataHoje()) == 1) {
-                            cancelarLembrete(context, parcela)
+                        if (financas.pagar(parcela)) {
                             snackbarState.showSnackbar("Pagamento registrado")
                         }
                     }
@@ -195,9 +195,9 @@ fun FluxoFinanceApp(
             )
 
             Aba.LANCAR -> TelaLancamento(
-                categoriasMaisUsadas = categoriasFrequentes(registros.map { it.gasto.categoria }),
+                categoriasMaisUsadas = financas.frequentes.collectAsStateWithLifecycle(emptyList()).value,
                 onSalvar = { gasto, quantidade, primeira ->
-                    gastoDao.registrar(gasto, quantidade, primeira)
+                    financas.registrar(gasto, quantidade, primeira)
                     abaAtual = Aba.GASTOS
                     scope.launch { snackbarState.showSnackbar("Gasto salvo") }
                 },
@@ -205,11 +205,9 @@ fun FluxoFinanceApp(
             )
 
             Aba.APRENDER -> TelaEducacaoFinanceira(
-                concluidas = progresso.filter { it.concluida }.map { it.licaoId }.toSet(),
-                dicas = dicas,
-                onConcluir = { id ->
-                    scope.launch { progressoDao.marcarConcluida(ProgressoLicao(id)) }
-                },
+                concluidas = aprender.concluidas.collectAsStateWithLifecycle(emptySet()).value,
+                dicas = aprender.dicas.collectAsStateWithLifecycle(emptyList()).value,
+                onConcluir = aprender::concluir,
                 modifier = modifier
             )
         }

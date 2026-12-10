@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.dados
+package br.edu.ifal.financeproject.dados.preferencias
 
 import android.content.Context
 

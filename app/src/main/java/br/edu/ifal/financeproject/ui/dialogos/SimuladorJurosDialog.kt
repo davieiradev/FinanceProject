@@ -1,5 +1,7 @@
-package br.edu.ifal.financeproject.ui.componentes
+package br.edu.ifal.financeproject.ui.dialogos
 
+import br.edu.ifal.financeproject.ui.componentes.campos.CampoDinheiro
+import br.edu.ifal.financeproject.ui.componentes.campos.CampoPorcentagem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,11 +25,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.edu.ifal.financeproject.financas.ResultadoJuros
 import br.edu.ifal.financeproject.financas.calcularJurosCompostos
-import java.text.NumberFormat
-import java.util.Locale
-
-private fun dinheiroSimulado(valor: Double): String =
-    NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(valor)
+import br.edu.ifal.financeproject.financas.interpretarPorcentagem
+import br.edu.ifal.financeproject.financas.formatarMoeda
 
 @Composable
 fun SimuladorJurosDialog(onFechar: () -> Unit) {
@@ -47,14 +46,9 @@ fun SimuladorJurosDialog(onFechar: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 CampoDinheiro("Valor inicial", valorTexto) { valorTexto = it; erro = null; resultado = null }
-                OutlinedTextField(
-                    value = taxaTexto,
-                    onValueChange = { taxaTexto = it; erro = null; resultado = null },
-                    label = { Text("Taxa ao mês (%)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                CampoPorcentagem("Taxa de juros ao mês", taxaTexto) {
+                    taxaTexto = it; erro = null; resultado = null
+                }
                 OutlinedTextField(
                     value = prazoTexto,
                     onValueChange = { prazoTexto = it; erro = null; resultado = null },
@@ -67,17 +61,17 @@ fun SimuladorJurosDialog(onFechar: () -> Unit) {
                     Text(erro!!, color = MaterialTheme.colorScheme.error)
                 }
                 resultado?.let { r ->
-                    Text("Total: ${dinheiroSimulado(r.total)}", style = MaterialTheme.typography.titleMedium)
-                    Text("Juros: ${dinheiroSimulado(r.totalJuros)}", style = MaterialTheme.typography.titleMedium)
+                    Text("Total: ${formatarMoeda(r.total)}", style = MaterialTheme.typography.titleMedium)
+                    Text("Juros: ${formatarMoeda(r.totalJuros)}", style = MaterialTheme.typography.titleMedium)
                     Text("Evolução mês a mês", style = MaterialTheme.typography.titleSmall)
                     r.evolucao.forEach { mes ->
                         Column {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Mês ${mes.mes}")
-                                Text(dinheiroSimulado(mes.totalAcumulado))
+                                Text(formatarMoeda(mes.totalAcumulado))
                             }
                             Text(
-                                "Juros deste mês: ${dinheiroSimulado(mes.jurosDoMes)}",
+                                "Juros deste mês: ${formatarMoeda(mes.jurosDoMes)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -93,7 +87,7 @@ fun SimuladorJurosDialog(onFechar: () -> Unit) {
         confirmButton = {
             androidx.compose.material3.Button(onClick = {
                 val valor = valorTexto.toLongOrNull()?.div(100.0)
-                val taxa = taxaTexto.trim().replace(",", ".").toDoubleOrNull()
+                val taxa = interpretarPorcentagem(taxaTexto)?.toDouble()
                 val prazo = prazoTexto.trim().toIntOrNull()
                 erro = when {
                     valor == null || !valor.isFinite() || valor <= 0.0 ->

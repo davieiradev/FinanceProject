@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject.ui.componentes
+package br.edu.ifal.financeproject.ui.componentes.campos
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions

@@ -21,8 +21,11 @@ fun interpretarCentavos(texto: String): Long? {
 
 fun interpretarValor(texto: String): Double? = interpretarCentavos(texto)?.let { it / 100.0 }
 
-fun formatarMoeda(valor: Double): String =
-    NumberFormat.getCurrencyInstance(localBR).format(valor)
+private val moeda = object : ThreadLocal<NumberFormat>() {
+    override fun initialValue(): NumberFormat = NumberFormat.getCurrencyInstance(localBR)
+}
+
+fun formatarMoeda(valor: Double): String = moeda.get()!!.format(valor)
 
 fun dataHoje(): String =
     SimpleDateFormat("dd/MM/yyyy", localBR).format(Date())

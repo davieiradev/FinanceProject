@@ -4,7 +4,7 @@ import androidx.room.*
 
 enum class FormaPagamento { A_VISTA, A_PRAZO }
 
-@Entity(tableName = "gastos")
+@Entity(tableName = "gastos", indices = [Index("data")])
 data class Gasto(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val titulo: String,
@@ -19,6 +19,7 @@ data class Gasto(
 
 @Entity(
     tableName = "parcelas",
+    indices = [Index("vencimento"), Index("dataPagamento")],
     primaryKeys = ["gastoId", "numero"],
     foreignKeys = [ForeignKey(entity = Gasto::class, parentColumns = ["id"],
         childColumns = ["gastoId"], onDelete = ForeignKey.CASCADE)]
@@ -40,5 +41,5 @@ data class GastoComParcelas(
         (parcelas.isNotEmpty() && parcelas.all { it.dataPagamento != null })
 
     val pagoCentavos: Long get() = if (gasto.forma == FormaPagamento.A_VISTA) gasto.totalCentavos
-        else parcelas.filter { it.dataPagamento != null }.sumOf { it.centavos }
+        else parcelas.sumOf { if (it.dataPagamento != null) it.centavos else 0L }
 }

@@ -31,10 +31,13 @@ import androidx.compose.ui.unit.dp
 import br.edu.ifal.financeproject.dados.modelo.FormaPagamento
 import br.edu.ifal.financeproject.dados.modelo.Gasto
 import br.edu.ifal.financeproject.financas.dataHoje
+import br.edu.ifal.financeproject.financas.calcularJurosDaCompra
+import br.edu.ifal.financeproject.financas.interpretarPorcentagem
 import br.edu.ifal.financeproject.financas.formatarMoeda
 import br.edu.ifal.financeproject.financas.interpretarData
-import br.edu.ifal.financeproject.ui.componentes.CampoDinheiro
-import br.edu.ifal.financeproject.ui.componentes.SeletorCategoria
+import br.edu.ifal.financeproject.ui.componentes.campos.CampoDinheiro
+import br.edu.ifal.financeproject.ui.componentes.campos.CampoPorcentagem
+import br.edu.ifal.financeproject.ui.componentes.campos.SeletorCategoria
 import java.util.Calendar
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -60,7 +63,10 @@ fun TelaLancamento(
     var jurosTexto by rememberSaveable { mutableStateOf("") }
     val principal = valor.toLongOrNull()?.takeIf { it > 0 }
     val incluiJuros = forma == FormaPagamento.A_PRAZO && comJuros
-    val juros = if (incluiJuros) jurosTexto.toLongOrNull()?.takeIf { it > 0 } else 0L
+    val taxa = interpretarPorcentagem(jurosTexto)
+    val juros = if (incluiJuros) {
+        if (principal != null && taxa != null) calcularJurosDaCompra(principal, taxa) else null
+    } else 0L
     val centavos = if (principal != null && juros != null && principal <= Long.MAX_VALUE - juros) principal + juros else null
     val quantidade = parcelas.toIntOrNull()
 
@@ -98,7 +104,8 @@ fun TelaLancamento(
                 FilterChip(selected = comJuros, onClick = { comJuros = true }, label = { Text("Com juros") })
             }
             if (comJuros) {
-                CampoDinheiro("Juros totais da compra", jurosTexto) { jurosTexto = it }
+                CampoPorcentagem("Taxa total de juros da compra", jurosTexto) { jurosTexto = it }
+                juros?.let { Text("Valor dos juros: ${formatarMoeda(it / 100.0)}") }
                 centavos?.let { Text("Total com juros: ${formatarMoeda(it / 100.0)}") }
             }
             OutlinedTextField(value = parcelas, onValueChange = { parcelas = it },
@@ -132,7 +139,9 @@ fun TelaLancamento(
                 val aPrazo = pagamento == FormaPagamento.A_PRAZO
                 erro = when {
                     titulo.isBlank() -> "Informe uma descrição."
-                    juros == null -> "Informe o valor total dos juros."
+                    incluiJuros && taxa == null -> "Informe uma taxa de juros maior que 0%."
+                    principal == null -> "Informe um valor maior que zero."
+                    juros == null -> "O valor calculado dos juros é muito alto."
                     centavos == null -> "Informe um valor válido, com até duas casas decimais."
                     interpretarData(data) == null -> "Informe uma data válida (dd/mm/aaaa)."
                     aPrazo && (quantidade == null || quantidade <= 0 || quantidade > centavos) ->

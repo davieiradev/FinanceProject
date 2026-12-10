@@ -14,25 +14,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import br.edu.ifal.financeproject.dados.modelo.Gasto
 import br.edu.ifal.financeproject.financas.formatarMoeda
 import br.edu.ifal.financeproject.ui.theme.EstiloValor
 
-data class GastoPorCategoria(val categoria: String, val total: Double)
-
-fun agruparGastosPorCategoria(gastos: List<Gasto>): List<GastoPorCategoria> = gastos
-    .groupBy { it.categoria }
-    .map { (categoria, gastos) -> GastoPorCategoria(categoria, gastos.sumOf { it.valor }) }
-    .sortedByDescending { it.total }
-
 @Composable
-fun GraficoGastosPorCategoria(valores: List<GastoPorCategoria>) {
+fun GraficoGastosPorCategoria(valores: List<br.edu.ifal.financeproject.dados.dao.TotalCategoria>) {
     if (valores.isEmpty()) {
         Text("Registre gastos no período escolhido para ver o gráfico.")
         return
     }
 
-    val maiorValor = valores.maxOf { it.total }
+    val maiorValor = valores.maxOf { it.centavos }
     val corBarra = MaterialTheme.colorScheme.tertiary
     val corTrilha = MaterialTheme.colorScheme.surfaceVariant
 
@@ -40,16 +32,16 @@ fun GraficoGastosPorCategoria(valores: List<GastoPorCategoria>) {
         valores.forEach { dado ->
             Column(
                 modifier = Modifier.fillMaxWidth().semantics {
-                    contentDescription = "${dado.categoria}: ${formatarMoeda(dado.total)}"
+                    contentDescription = "${dado.categoria}: ${formatarMoeda(dado.centavos / 100.0)}"
                 },
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(dado.categoria, style = MaterialTheme.typography.titleSmall)
-                    Text(formatarMoeda(dado.total), style = EstiloValor)
+                    Text(formatarMoeda(dado.centavos / 100.0), style = EstiloValor)
                 }
                 BarraDoGrafico(
-                    proporcao = (dado.total / maiorValor).toFloat(),
+                    proporcao = (dado.centavos.toDouble() / maiorValor).toFloat(),
                     cor = corBarra,
                     trilha = corTrilha
                 )

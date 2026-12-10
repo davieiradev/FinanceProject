@@ -2,7 +2,7 @@ package br.edu.ifal.financeproject.dados.dao
 
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
-import br.edu.ifal.financeproject.dados.AppDataBase
+import br.edu.ifal.financeproject.dados.banco.AppDataBase
 import br.edu.ifal.financeproject.dados.modelo.FormaPagamento
 import br.edu.ifal.financeproject.dados.modelo.Gasto
 import kotlinx.coroutines.flow.first
@@ -33,6 +33,19 @@ class GastoDaoTest {
             dao.pagar(id, 2, "28/02/2026")
             dao.pagar(id, 3, "31/03/2026")
             assertTrue(dao.observar().first().single().pago)
+            val fevereiro = listOf("28/02/2026")
+            assertEquals(0L, dao.totalLancado(fevereiro).first())
+            assertEquals(3L, dao.totalPago(fevereiro).first())
+            repeat(3) {
+                dao.registrar(gasto.copy(data = fevereiro.single(), categoria = "Saúde",
+                    forma = FormaPagamento.A_VISTA), 0, null)
+            }
+            assertEquals(listOf("Saúde"), dao.frequentes(fevereiro).first())
+            assertEquals(30L, dao.totalLancado(fevereiro).first())
+            assertEquals(33L, dao.totalPago(fevereiro).first())
+            assertEquals(3, dao.recorrencias(fevereiro).first().single().quantidade)
+            assertEquals(30L, dao.grafico(fevereiro).first().single().centavos)
+            dao.historico(fevereiro).first().forEach { dao.excluir(it.gasto) }
             dao.excluir(salvo.gasto)
             assertTrue(dao.observar().first().isEmpty())
             assertEquals(0, dao.marcarLembrete(id, 3))

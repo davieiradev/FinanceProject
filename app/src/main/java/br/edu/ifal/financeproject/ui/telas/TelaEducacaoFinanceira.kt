@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.edu.ifal.financeproject.dados.modelo.DicaFinanceira
-import br.edu.ifal.financeproject.ui.theme.FluxoCard
+import br.edu.ifal.financeproject.ui.componentes.FluxoCard
 
 private enum class SecaoAprender { TUTORIAL, EDUCACAO_FINANCEIRA }
 
@@ -71,7 +72,7 @@ private val licoesFinanceiras = listOf(
                 "compostos, os juros de cada período passam a integrar a base do próximo. " +
                 "Por exemplo, R$ 100 com taxa de 10% ao mês viram R$ 110 no primeiro mês " +
                 "e R$ 121 no segundo, sem pagamentos intermediários.",
-        "Em Resumo, toque em Simular. Informe o valor inicial, a taxa mensal em % e o prazo. Toque em Simular para ver a estimativa. Ao registrar uma compra em Lançar, escolha A prazo e Com juros. Nesse campo, digite o total dos juros em reais."
+        "Em Resumo, toque em Simular. Informe o valor inicial, a taxa mensal em % e o prazo. Toque em Simular para ver a estimativa. Ao registrar uma compra em Lançar, escolha A prazo e Com juros. Informe a taxa total de juros em % sobre o preço original."
     ),
     LicaoFinanceira(
         4,
@@ -199,13 +200,13 @@ private fun ColumnScope.TutorialDoApp(
 private fun ColumnScope.DicasDeEconomia(dicas: List<DicaFinanceira>) {
     var textoBusca by rememberSaveable { mutableStateOf("") }
     var categoriaSelecionada by rememberSaveable { mutableStateOf("Todas") }
-    val categorias = listOf("Todas") + dicas.map { it.categoria }.distinct().sorted()
-    val dicasFiltradas = dicas.filter { dica ->
+    val categorias = remember(dicas) { listOf("Todas") + dicas.map { it.categoria }.distinct().sorted() }
+    val grupos = remember(dicas, categoriaSelecionada, textoBusca) { dicas.filter { dica ->
         val atendeCategoria = categoriaSelecionada == "Todas" || dica.categoria == categoriaSelecionada
-        val atendeBusca = textoBusca.isBlank() || listOf(dica.titulo, dica.descricao)
+        val atendeBusca = textoBusca.isBlank() || listOf(dica.titulo, dica.descricao, dica.categoria)
             .any { texto -> texto.contains(textoBusca, ignoreCase = true) }
         atendeCategoria && atendeBusca
-    }
+    }.groupBy { it.categoria } }
 
     Text("Educação financeira", style = MaterialTheme.typography.titleLarge)
     Spacer(Modifier.height(4.dp))
@@ -237,7 +238,7 @@ private fun ColumnScope.DicasDeEconomia(dicas: List<DicaFinanceira>) {
         modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (dicasFiltradas.isEmpty()) {
+        if (grupos.isEmpty()) {
             item {
                 Text(
                     "Nenhuma dica encontrada.",
@@ -245,16 +246,19 @@ private fun ColumnScope.DicasDeEconomia(dicas: List<DicaFinanceira>) {
                 )
             }
         } else {
-            items(dicasFiltradas, key = { it.id }) { dica ->
-                FluxoCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(dica.titulo, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            dica.categoria,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(dica.descricao)
+            grupos.forEach { (categoria, dicasDaCategoria) ->
+                item(key = categoria) { Text(categoria, style = MaterialTheme.typography.titleMedium) }
+                items(dicasDaCategoria, key = { it.id }) { dica ->
+                    FluxoCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(dica.titulo, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                dica.categoria,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(dica.descricao)
+                        }
                     }
                 }
             }
