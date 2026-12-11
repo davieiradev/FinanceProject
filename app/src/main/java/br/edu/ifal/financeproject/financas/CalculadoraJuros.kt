@@ -21,6 +21,12 @@ fun calcularJurosDaCompra(principal: Long, porcentagem: BigDecimal): Long? {
     }
 }
 
+
+enum class ModoJuros {
+    COMPOSTOS_MENSAIS,
+    TOTAL_DA_COMPRA
+}
+
 data class EvolucaoJuros(
     val mes: Int,
     val jurosDoMes: Double,
@@ -36,6 +42,24 @@ data class ResultadoJuros(
     val evolucao: List<EvolucaoJuros>
 )
 
+data class ParcelaJurosTotal(
+    val numero: Int,
+    val valor: Double
+)
+
+data class ResultadoJurosTotal(
+    val valorOriginal: Double,
+    val taxaTotalPercentual: Double,
+    val quantidadeParcelas: Int,
+    val total: Double,
+    val totalJuros: Double,
+    val parcelas: List<ParcelaJurosTotal>
+)
+
+/**
+ * Item #17: juros compostos mensais sem amortizacao.
+ * Nao acessa o banco de dados.
+ */
 fun calcularJurosCompostos(
     valor: Double,
     taxaMensalPercentual: Double,
@@ -43,7 +67,7 @@ fun calcularJurosCompostos(
 ): ResultadoJuros {
     require(valor.isFinite() && valor > 0.0) { "O valor deve ser maior que zero." }
     require(taxaMensalPercentual.isFinite() && taxaMensalPercentual > 0.0 && taxaMensalPercentual <= 20.0) {
-        "A taxa deve ser maior que 0% e de até 20% ao mês."
+        "A taxa mensal deve ser maior que 0% e de ate 20%."
     }
     require(prazoMeses in 1..60) { "O prazo deve ser de 1 a 60 meses." }
 
@@ -52,9 +76,10 @@ fun calcularJurosCompostos(
     val evolucao = (1..prazoMeses).map { mes ->
         val jurosMes = acumulado * taxa
         acumulado += jurosMes
-        require(acumulado.isFinite()) { "Valor muito alto para simulação." }
+        require(acumulado.isFinite()) { "Valor muito alto para simular." }
         EvolucaoJuros(mes, jurosMes, acumulado)
     }
+
     return ResultadoJuros(
         valorInicial = valor,
         taxaMensalPercentual = taxaMensalPercentual,
@@ -62,5 +87,54 @@ fun calcularJurosCompostos(
         total = acumulado,
         totalJuros = acumulado - valor,
         evolucao = evolucao
+    )
+}
+
+/**
+ * Item #22: taxa UNICA aplicada ao preco original, antes de dividir em parcelas.
+ * A ultima parcela absorve os centavos restantes. Nao grava nada no Room.
+ *
+ * Ex.: R$ 100, 10% total, 3 parcelas => R$ 36,67 + 36,67 + 36,66.
+ */
+fun calcularJurosTotalDaCompra(
+    valor: Double,
+    taxaTotalPercentual: Double,
+    quantidadeParcelas: Int
+): ResultadoJurosTotal {
+    require(valor.isFinite() && valor > 0.0) { "O valor deve ser maior que zero." }
+    // O backlog #22 nao estabelece teto para a taxa total. Zero representa compra sem juros.
+    require(taxaTotalPercentual.isFinite() && taxaTotalPercentual >= 0.0) {
+        "A taxa total deve ser zero ou positiva."
+    }
+    // Limite escolhido para esta interface de simulacao; ajuste se o lancamento permitir mais parcelas.
+    require(quantidadeParcelas in 1..60) { "Informe de 1 a 60 parcelas." }
+
+    val valorOriginal = BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP)
+    val fator = BigDecimal.ONE.add(BigDecimal.valueOf(taxaTotalPercentual).movePointLeft(2))
+    val total = valorOriginal.multiply(fator).setScale(2, RoundingMode.HALF_UP)
+    val centavos = try {
+        total.movePointRight(2).longValueExact()
+    } catch (_: ArithmeticException) {
+        throw IllegalArgumentException("Valor muito alto para simular.")
+    }
+    require(centavos > 0L) { "O total deve ser maior que zero." }
+
+    require(centavos >= quantidadeParcelas) { "Valor insuficiente para o numero de parcelas." }
+    val centavosBase = centavos / quantidadeParcelas
+    val centavosRestantes = centavos % quantidadeParcelas
+    // Distribui os centavos restantes nas primeiras parcelas.
+    // Assim a soma fica exata e a ultima pode ter 1 centavo a menos.
+    val parcelas = (1..quantidadeParcelas).map { numero ->
+        val centavosDaParcela = centavosBase + if (numero <= centavosRestantes) 1L else 0L
+        ParcelaJurosTotal(numero, centavosDaParcela / 100.0)
+    }
+
+    return ResultadoJurosTotal(
+        valorOriginal = valorOriginal.toDouble(),
+        taxaTotalPercentual = taxaTotalPercentual,
+        quantidadeParcelas = quantidadeParcelas,
+        total = total.toDouble(),
+        totalJuros = total.subtract(valorOriginal).toDouble(),
+        parcelas = parcelas
     )
 }
