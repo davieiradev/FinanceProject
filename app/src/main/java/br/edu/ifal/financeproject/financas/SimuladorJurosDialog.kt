@@ -1,4 +1,4 @@
-package br.edu.ifal.financeproject
+package br.edu.ifal.financeproject.financas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,11 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import br.edu.ifal.financeproject.financas.ModoJuros
-import br.edu.ifal.financeproject.financas.ResultadoJuros
-import br.edu.ifal.financeproject.financas.ResultadoJurosTotal
-import br.edu.ifal.financeproject.financas.calcularJurosCompostos
-import br.edu.ifal.financeproject.financas.calcularJurosTotalDaCompra
 import java.text.NumberFormat
 import java.util.Locale
 

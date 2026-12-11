@@ -15,19 +15,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -35,14 +35,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import br.edu.ifal.financeproject.financas.SimuladorJurosDialog
 import br.edu.ifal.financeproject.financas.formatarMoeda
-import br.edu.ifal.financeproject.notificacoes.notificacoesPermitidas
-import br.edu.ifal.financeproject.ui.componentes.campos.CampoDinheiro
-import br.edu.ifal.financeproject.ui.dialogos.SimuladorJurosDialog
-import br.edu.ifal.financeproject.ui.theme.EstiloValor
-import br.edu.ifal.financeproject.ui.theme.EstiloValorGrande
 import br.edu.ifal.financeproject.ui.componentes.FluxoCard
 import br.edu.ifal.financeproject.ui.componentes.LogoFluxo
+import br.edu.ifal.financeproject.ui.componentes.campos.CampoDinheiro
+import br.edu.ifal.financeproject.ui.theme.EstiloValor
+import br.edu.ifal.financeproject.ui.theme.EstiloValorGrande
 
 @Composable
 fun TelaResumo(
@@ -95,7 +94,10 @@ fun TelaResumo(
         )
     }
 
-    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(modifier = modifier
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LogoFluxo(altura = 48.dp)
             Spacer(Modifier.width(12.dp))
@@ -105,7 +107,9 @@ fun TelaResumo(
 
         if (alertas.isNotEmpty() && dispensado != chave) {
             Card(
-                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.error),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -114,25 +118,34 @@ fun TelaResumo(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Warning, contentDescription = null)
                         Spacer(Modifier.width(12.dp))
-                        Text("Gastos recorrentes", style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.weight(1f).semantics { heading() })
+                        Text(
+                            "Gastos recorrentes", style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { heading() })
                     }
                     Text("Algumas categorias aparecem com frequência. Que tal revisar com calma?")
                     alertas.forEach { alerta ->
-                        Text("${alerta.categoria} • ${alerta.quantidade} registros",
-                            style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "${alerta.categoria} • ${alerta.quantidade} registros",
+                            style = MaterialTheme.typography.titleMedium
+                        )
                         Text(formatarMoeda(alerta.total), style = EstiloValorGrande)
                     }
                     OutlinedButton(onClick = { dispensar(chave) }) { Text("Dispensar aviso") }
-                    Text("Aviso a partir de 3 gastos da mesma categoria nos últimos 7 dias.",
-                        style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Aviso a partir de 3 gastos da mesma categoria nos últimos 7 dias.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
             Spacer(Modifier.height(20.dp))
         }
 
         FluxoCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Column(Modifier
+                .fillMaxWidth()
+                .padding(20.dp)) {
                 Text("Simulador de juros", style = MaterialTheme.typography.titleLarge)
                 Text("Calcule os juros e o valor final de uma compra a prazo.")
                 OutlinedButton(onClick = { simulador = true }) { Text("SIMULAR") }
@@ -158,7 +171,8 @@ fun TelaResumo(
                 val totalGasto = pago / 100.0
                 val saldoDisponivel = limiteMensal - totalGasto
 
-                val percentagemGasta = if (limiteMensal > 0) (totalGasto / limiteMensal).toFloat() else 0f
+                val percentagemGasta =
+                    if (limiteMensal > 0) (totalGasto / limiteMensal).toFloat() else 0f
                 val progressoLimpo = percentagemGasta.coerceIn(0f, 1f)
 
                 Text(
@@ -167,7 +181,8 @@ fun TelaResumo(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                val corDoSaldo = if (saldoDisponivel >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                val corDoSaldo =
+                    if (saldoDisponivel >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                 Text(
                     if (limite == null) "Defina seu limite" else formatarMoeda(saldoDisponivel),
                     style = EstiloValorGrande,
@@ -179,13 +194,24 @@ fun TelaResumo(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
-                ){
-                    Text("Pago no mês: ${formatarMoeda(totalGasto)}", style = MaterialTheme.typography.bodySmall)
-                    Text(if (limite == null) "Limite não definido" else "Limite mensal: ${formatarMoeda(limiteMensal)}", style = MaterialTheme.typography.bodySmall)
+                ) {
+                    Text(
+                        "Pago no mês: ${formatarMoeda(totalGasto)}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        if (limite == null) "Limite não definido" else "Limite mensal: ${
+                            formatarMoeda(
+                                limiteMensal
+                            )
+                        }", style = MaterialTheme.typography.bodySmall
+                    )
                 }
 
                 Button(onClick = {
-                    valorLimite = limite?.let { java.math.BigDecimal.valueOf(it).movePointRight(2).toBigInteger().toString() } ?: ""
+                    valorLimite = limite?.let {
+                        java.math.BigDecimal.valueOf(it).movePointRight(2).toBigInteger().toString()
+                    } ?: ""
                     erroLimite = null
                     editarLimite = true
                 }) { Text(if (limite == null) "Definir limite" else "Alterar limite") }
@@ -193,8 +219,10 @@ fun TelaResumo(
                 Spacer(Modifier.height(8.dp))
 
                 LinearProgressIndicator(
-                    progress = {progressoLimpo},
-                    modifier = Modifier.fillMaxWidth().height(12.dp),
+                    progress = { progressoLimpo },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(12.dp),
                     color = if (percentagemGasta > 0.9f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
@@ -221,7 +249,9 @@ fun TelaResumo(
         } else {
             gastos.take(3).forEach { gasto ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
